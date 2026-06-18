@@ -50,6 +50,8 @@ curl -s 'https://api.facturahub.com/api/invoices?status=overdue' -H 'x-api-key: 
 
 Más en **[examples/](./examples/)**: [cURL](./examples/curl.md) · [JavaScript / Node](./examples/javascript.md) · [Python](./examples/python.md) · [PHP](./examples/php.md).
 
+Recetas end-to-end: **[cookbook.md](./cookbook.md)**.
+
 ## Recursos
 
 | Recurso | Para qué |
