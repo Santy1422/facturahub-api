@@ -234,6 +234,49 @@ curl -s 'https://api.facturahub.com/api/expenses/vat-balance?quarter=2&year=2026
 
 ---
 
+## 7. Automatizar con n8n (sin código)
+
+**Problema:** usas [n8n](https://n8n.io) y quieres que un pedido de WooCommerce (o cualquier trigger) emita y envíe la factura en FacturaHub sin escribir código.
+
+**Solución:** importa el workflow [`recipes/n8n-woocommerce.json`](./recipes/n8n-woocommerce.json) (menú de n8n → **Import from File**). Como **todavía no hay nodo nativo de FacturaHub**, el workflow usa nodos **HTTP Request** apuntando a `https://api.facturahub.com`. El flujo es exactamente la receta 1, encadenada en n8n:
+
+1. **WooCommerce Trigger** → filtra el pedido a `processing/completed` (pagado).
+2. **HTTP Request** `POST /api/clients` → crea el cliente con `name`, `taxId`, `email`, `country`.
+3. **HTTP Request** `POST /api/invoices` → factura con `clientId` (del paso 2), `items[{description,quantity,unitPrice,taxRate:21}]`, `retentionRate` y `status:"sent"`.
+4. **HTTP Request** `PATCH /api/invoices/{{ $json._id }}/send` → envía la factura por email.
+
+**Auth (una sola vez):** crea una credencial **Header Auth** en n8n con `Name = x-api-key` y `Value = TU_API_KEY` (Ajustes → Integraciones en FacturaHub), y asígnala a los tres nodos HTTP Request (en la plantilla aparece como `FacturaHub API key (x-api-key)`). También vale `Authorization: Bearer TU_JWT`.
+
+Mini-snippet de los nodos clave (cuerpos como expresión n8n):
+
+```js
+// Nodo "Crear cliente" — POST /api/clients
+={{ JSON.stringify({
+  name: ($json.billing.company || ($json.billing.first_name + ' ' + $json.billing.last_name)).trim(),
+  taxId: $json.billing.vat_number || '',
+  email: $json.billing.email,
+  country: $json.billing.country || 'ES'
+}) }}
+
+// Nodo "Crear factura" — POST /api/invoices
+={{ JSON.stringify({
+  clientId: $json._id,                 // _id devuelto por "Crear cliente"
+  status: 'sent', retentionRate: 0,
+  items: ($('WooCommerce Trigger (pedido)').item.json.line_items || []).map(li => ({
+    description: li.name, quantity: li.quantity, unitPrice: Number(li.price), taxRate: 21
+  }))
+}) }}
+
+// Nodo "Enviar factura" — PATCH /api/invoices/{id}/send
+=https://api.facturahub.com/api/invoices/{{ $json._id }}/send
+```
+
+> **Honesto:** no existe (todavía) un nodo n8n nativo de FacturaHub ni webhooks salientes; el workflow se construye con HTTP Request sobre los endpoints REST reales (`/api/clients`, `/api/invoices`, `/api/invoices/{id}/send`). Sustituye `REEMPLAZA_CREDENCIAL_ID` por el id de tu credencial Header Auth al importar.
+
+**Resultado:** cada pedido pagado en WooCommerce crea su cliente, emite la factura con IVA 21% y la manda por correo — sin intervención manual. El mismo patrón sirve cambiando el trigger por Webhook, Shopify, Typeform, etc.
+
+---
+
 <div align="center">
 
 ¿Falta una receta? Toda la superficie está en [`openapi.json`](./openapi.json) · **[Empieza gratis →](https://facturahub.com/register)**

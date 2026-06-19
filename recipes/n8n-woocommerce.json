@@ -1,0 +1,190 @@
+{
+  "name": "FacturaHub — WooCommerce: pedido pagado → factura emitida",
+  "meta": {
+    "templateId": "facturahub-woocommerce-invoice",
+    "description": "PLANTILLA. Cuando un pedido de WooCommerce se paga, crea el cliente en FacturaHub, emite la factura (IVA 21%) y la envía por email. Sustituye la credencial 'FacturaHub API key' (Header Auth: x-api-key) y conecta tu tienda WooCommerce. No existe nodo nativo de FacturaHub todavía: se usan nodos HTTP Request contra https://api.facturahub.com."
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "event": "order.updated"
+      },
+      "id": "f1a0b2c3-0001-4a00-8000-000000000001",
+      "name": "WooCommerce Trigger (pedido)",
+      "type": "n8n-nodes-base.wooCommerceTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        320
+      ],
+      "notes": "Dispara con eventos de pedido. Filtramos a 'processing/completed' en el siguiente nodo. (Si prefieres, usa un nodo Webhook genérico.)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.status }}",
+              "operation": "regex",
+              "value2": "^(processing|completed)$"
+            }
+          ]
+        }
+      },
+      "id": "f1a0b2c3-0002-4a00-8000-000000000002",
+      "name": "¿Pedido pagado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        480,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.facturahub.com/api/clients",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  name: ($json.billing.company || ($json.billing.first_name + ' ' + $json.billing.last_name)).trim(),\n  taxId: ($json.billing.vat_number || ''),\n  email: $json.billing.email,\n  country: ($json.billing.country || 'ES')\n}) }}",
+        "options": {}
+      },
+      "id": "f1a0b2c3-0003-4a00-8000-000000000003",
+      "name": "Crear cliente (FacturaHub)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REEMPLAZA_CREDENCIAL_ID",
+          "name": "FacturaHub API key (x-api-key)"
+        }
+      },
+      "notes": "POST /api/clients. Devuelve un objeto Client con _id. Auth via Header Auth: Name=x-api-key, Value=TU_API_KEY. Si prefieres no crear el cliente aparte, puedes pasar 'client' inline en la factura."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.facturahub.com/api/invoices",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  clientId: $json._id,\n  status: 'sent',\n  retentionRate: 0,\n  items: ($('WooCommerce Trigger (pedido)').item.json.line_items || []).map(li => ({\n    description: li.name,\n    quantity: li.quantity,\n    unitPrice: Number(li.price),\n    taxRate: 21\n  }))\n}) }}",
+        "options": {}
+      },
+      "id": "f1a0b2c3-0004-4a00-8000-000000000004",
+      "name": "Crear factura (FacturaHub)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        980,
+        220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REEMPLAZA_CREDENCIAL_ID",
+          "name": "FacturaHub API key (x-api-key)"
+        }
+      },
+      "notes": "POST /api/invoices. items[{description,quantity,unitPrice,taxRate:21}], clientId del paso anterior, retentionRate (IRPF) opcional. status solo admite 'draft' o 'sent'. Devuelve Invoice con _id, number, subtotal, taxTotal, total."
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.facturahub.com/api/invoices/{{ $json._id }}/send",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "f1a0b2c3-0005-4a00-8000-000000000005",
+      "name": "Enviar factura por email (FacturaHub)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1220,
+        220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REEMPLAZA_CREDENCIAL_ID",
+          "name": "FacturaHub API key (x-api-key)"
+        }
+      },
+      "notes": "PATCH /api/invoices/{id}/send. Dispara el email al cliente (úsalo aunque la factura ya se cree como 'sent')."
+    }
+  ],
+  "connections": {
+    "WooCommerce Trigger (pedido)": {
+      "main": [
+        [
+          {
+            "node": "¿Pedido pagado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Pedido pagado?": {
+      "main": [
+        [
+          {
+            "node": "Crear cliente (FacturaHub)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear cliente (FacturaHub)": {
+      "main": [
+        [
+          {
+            "node": "Crear factura (FacturaHub)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear factura (FacturaHub)": {
+      "main": [
+        [
+          {
+            "node": "Enviar factura por email (FacturaHub)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

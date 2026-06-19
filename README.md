@@ -52,6 +52,8 @@ Más en **[examples/](./examples/)**: [cURL](./examples/curl.md) · [JavaScript 
 
 Recetas end-to-end: **[cookbook.md](./cookbook.md)**.
 
+Automatización n8n (workflow importable): [`recipes/n8n-woocommerce.json`](./recipes/n8n-woocommerce.json).
+
 ## Recursos
 
 | Recurso | Para qué |
