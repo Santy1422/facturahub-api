@@ -2,6 +2,8 @@
 
 # FacturaHub API — facturación con IA para España
 
+**Parte del ecosistema [FacturaHub](https://facturahub.com?utm_source=github&utm_medium=referral&utm_campaign=api)** — facturación en España, **Verifactu**, **IVA**, **Modelo 303** y automatización fiscal con IA.
+
 **API REST + servidor MCP** para crear y gestionar facturas, gastos, clientes, catálogo y tareas — con **IVA/IRPF**, **Verifactu**, **factura electrónica** y **Modelo 303**. Gratis para empezar, sin tarjeta.
 
 [Documentación interactiva (Swagger)](https://facturahub.com/api-docs/) · [openapi.json](https://facturahub.com/openapi.json) · [Guía y MCP](https://facturahub.com/es/spain/docs) · [Empieza gratis](https://facturahub.com/register)
@@ -99,3 +101,13 @@ Servicio operado por **Santiago García Soberón** (empresario individual / eenm
 **[Empieza gratis →](https://facturahub.com/register)** · Sin tarjeta · Sin muros de pago · Sin llamadas de ventas
 
 </div>
+
+## Ecosistema FacturaHub
+- 🌐 [FacturaHub](https://facturahub.com?utm_source=github&utm_medium=referral&utm_campaign=api) — la app (gratis, Verifactu incluido)
+- 🔌 [facturahub-api](https://github.com/FacturaHub-com/facturahub-api) — API REST + OpenAPI 3.1
+- 🤖 [facturahub-mcp](https://github.com/FacturaHub-com/facturahub-mcp) — servidor MCP (Claude, Cursor, ChatGPT)
+- 🧾 [facturahub-verifactu](https://github.com/FacturaHub-com/facturahub-verifactu) — Verifactu por API
+- 🧮 Librerías: nif-validator · iva · iban-es · factura-number · verifactu-qr · verifactu-hash · modelo-303
+- ⚙️ Automatización: facturahub-n8n · n8n-nodes-facturahub · facturahub-woocommerce · facturahub-shopify
+
+Temas: Verifactu · Facturación electrónica · IVA · Modelo 303 · AEAT · NIF/CIF · Autónomos · MCP · IA · España
